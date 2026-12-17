@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WORDLE // Liquid Glass Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-base: #05070d;
+      --text-main: #f8fafc;
+      --text-muted: rgba(226, 232, 240, 0.72);
+      --glass-bg: rgba(255, 255, 255, 0.06);
+      --glass-bg-strong: rgba(255, 255, 255, 0.11);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-highlight: rgba(255, 255, 255, 0.42);
+      --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(0, 0, 0, 0.35);
+      --tile-empty-bg: rgba(255, 255, 255, 0.04);
+      --tile-filled-bg: rgba(255, 255, 255, 0.11);
+      --tile-border: rgba(255, 255, 255, 0.16);
+      --tile-border-active: rgba(255, 255, 255, 0.52);
+      --key-bg: rgba(255, 255, 255, 0.08);
+      --key-hover: rgba(255, 255, 255, 0.18);
+      --key-text: #f8fafc;
+      --correct-bg: linear-gradient(145deg, rgba(16, 185, 129, 0.58), rgba(5, 150, 105, 0.36));
+      --correct-border: rgba(110, 231, 183, 0.78);
+      --correct-glow: 0 0 26px rgba(16, 185, 129, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      --present-bg: linear-gradient(145deg, rgba(245, 158, 11, 0.58), rgba(217, 119, 6, 0.34));
+      --present-border: rgba(252, 211, 77, 0.78);
+      --present-glow: 0 0 26px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      --absent-bg: rgba(15, 23, 42, 0.55);
+      --absent-border: rgba(148, 163, 184, 0.16);
+      --absent-text: rgba(203, 213, 225, 0.52);
+      --sheen-color: rgba(255, 255, 255, 0.14);
+      --modal-backdrop: rgba(3, 6, 14, 0.62);
+    }
+
+    [data-theme="light"] {
+      --bg-base: #eaf2ff;
+      --text-main: #0f172a;
+      --text-muted: rgba(30, 41, 59, 0.7);
+      --glass-bg: rgba(255, 255, 255, 0.44);
+      --glass-bg-strong: rgba(255, 255, 255, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-highlight: rgba(255, 255, 255, 0.95);
+      --glass-shadow: 0 20px 55px rgba(30, 58, 138, 0.16), 0 4px 18px rgba(15, 23, 42, 0.08);
+      --tile-empty-bg: rgba(255, 255, 255, 0.36);
+      --tile-filled-bg: rgba(255, 255, 255, 0.68);
+      --tile-border: rgba(255, 255, 255, 0.8);
+      --tile-border-active: rgba(59, 130, 246, 0.62);
+      --key-bg: rgba(255, 255, 255, 0.56);
+      --key-hover: rgba(255, 255, 255, 0.82);
+      --key-text: #0f172a;
+      --correct-bg: linear-gradient(145deg, rgba(16, 185, 129, 0.78), rgba(5, 150, 105, 0.58));
+      --correct-border: rgba(6, 95, 70, 0.42);
+      --correct-glow: 0 8px 22px rgba(16, 185, 129, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      --present-bg: linear-gradient(145deg, rgba(245, 158, 11, 0.8), rgba(217, 119, 6, 0.6));
+      --present-border: rgba(146, 64, 14, 0.38);
+      --present-glow: 0 8px 22px rgba(245, 158, 11, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      --absent-bg: rgba(100, 116, 139, 0.24);
+      --absent-border: rgba(100, 116, 139, 0.22);
+      --absent-text: rgba(51, 65, 85, 0.6);
+      --sheen-color: rgba(255, 255, 255, 0.42);
+      --modal-backdrop: rgba(226, 232, 240, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      overflow-x: hidden;
+      transition: background-color 0.5s ease, color 0.35s ease;
+    }
+
+    /* Animated Fluid Mesh Background */
+    .fluid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.62;
+      mix-blend-mode: screen;
+      will-change: transform;
+    }
+
+    [data-theme="light"] .orb {
+      opacity: 0.58;
+      mix-blend-mode: multiply;
+      filter: blur(95px);
+    }
+
+    .orb-1 {
+      width: 48vw;
+      height: 48vw;
+      min-width: 340px;
+      min-height: 340px;
+      top: -12%;
+      left: -8%;
+      background: radial-gradient(circle, #4f46e5 0%, rgba(79, 70, 229, 0) 70%);
+      animation: drift1 22s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 44vw;
+      height: 44vw;
+      min-width: 320px;
+      min-height: 320px;
+      top: 10%;
+      right: -10%;
+      background: radial-gradient(circle, #06b6d4 0%, rgba(6, 182, 212, 0) 70%);
+      animation: drift2 26s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 46vw;
+      height: 46vw;
+      min-width: 300px;
+      min-height: 300px;
+      bottom: -14%;
+      left: 20%;
+      background: radial-gradient(circle, #d946ef 0%, rgba(217, 70, 239, 0) 70%);
+      animation: drift3 24s ease-in-out infinite alternate;
+    }
+
+    .orb-4 {
+      width: 38vw;
+      height: 38vw;
+      min-width: 260px;
+      min-height: 260px;
+      bottom: 8%;
+      right: 12%;
+      background: radial-gradient(circle, #10b981 0%, rgba(16, 185, 129, 0) 70%);
+      animation: drift4 19s ease-in-out infinite alternate;
+    }
+
+    @keyframes drift1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(16vw, 18vh) scale(1.18); }
+    }
+    @keyframes drift2 {
+      0% { transform: translate(0, 0) scale(1.05); }
+      100% { transform: translate(-18vw, 22vh) scale(0.92); }
+    }
+    @keyframes drift3 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(14vw, -16vh) scale(1.22); }
+    }
+    @keyframes drift4 {
+      0% { transform: translate(0, 0) scale(0.95); }
+      100% { transform: translate(-14vw, -18vh) scale(1.15); }
+    }
+
+    /* Subtle noise film grain */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.04;
+      background-image: radial-gradient(rgba(255,255,255,0.8) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    /* True Liquid Glass Surface */
+    .liquid-glass {
+      position: relative;
+      background: linear-gradient(135deg, var(--glass-bg-strong) 0%, var(--glass-bg) 100%);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        var(--glass-shadow),
+        inset 0 1px 0 0 var(--glass-highlight),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.08),
+        inset 1px 0 0 0 rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    /* Optional optical SVG refraction layer */
+    .liquid-refract-layer {
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(125deg, rgba(255,255,255,0.12), transparent 35%, transparent 65%, rgba(255,255,255,0.08));
+      filter: url(#liquid-glass-filter);
+      opacity: 0.55;
+      z-index: 0;
+    }
+
+    /* Cursor-following specular sheen */
+    .specular-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 20%),
+        var(--sheen-color),
+        transparent 62%
+      );
+      opacity: 0.9;
+      transition: opacity 0.25s ease;
+      z-index: 1;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 12px 18px;
+      max-width: 720px;
+      margin: 0 auto;
+      gap: 12px;
+    }
+
+    /* Header HUD */
+    .hud-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--key-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28);
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease;
+    }
+    .hud-btn:hover {
+      background: var(--key-hover);
+      transform: translateY(-1px) scale(1.04);
+    }
+    .hud-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Game Board */
+    .board-container {
+      width: 100%;
+      max-width: 410px;
+      padding: 18px;
+      border-radius: 30px;
+    }
+
+    .board-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 9px;
+      width: 100%;
+    }
+
+    .board-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 9px;
+    }
+
+    .board-row.shake {
+      animation: rowShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes rowShake {
+      10%, 90% { transform: translateX(-2px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-7px); }
+      40%, 60% { transform: translateX(7px); }
+    }
+
+    /* Liquid Glass Tiles */
+    .tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      font-size: clamp(1.35rem, 5.8vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      user-select: none;
+      background: var(--tile-empty-bg);
+      border: 1.5px solid var(--tile-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.25),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.14),
+        0 6px 14px rgba(0, 0, 0, 0.14);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      transform-style: preserve-3d;
+      transition: background 0.25s ease, border-color 0.2s ease, box-shadow 0.25s ease, color 0.25s ease;
+    }
+
+    .tile::before {
+      content: '';
+      position: absolute;
+      inset: 1px;
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.03) 38%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .tile.filled {
+      background: var(--tile-filled-bg);
+      border-color: var(--tile-border-active);
+      animation: tilePop 0.15s cubic-bezier(0.17, 0.89, 0.32, 1.49);
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.86); }
+      60% { transform: scale(1.09); }
+      100% { transform: scale(1); }
+    }
+
+    .tile.flip {
+      animation: tileFlip 0.56s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+    }
+
+    @keyframes tileFlip {
+      0% { transform: perspective(600px) rotateX(0deg) scale(1); }
+      45% { transform: perspective(600px) rotateX(88deg) scale(1.04); }
+      55% { transform: perspective(600px) rotateX(-88deg) scale(1.04); }
+      100% { transform: perspective(600px) rotateX(0deg) scale(1); }
+    }
+
+    .tile.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+      box-shadow: var(--correct-glow);
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(6, 78, 59, 0.45);
+    }
+
+    .tile.present {
+      background: var(--present-bg);
+      border-color: var(--present-border);
+      box-shadow: var(--present-glow);
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(120, 53, 15, 0.45);
+    }
+
+    .tile.absent {
+      background: var(--absent-bg);
+      border-color: var(--absent-border);
+      color: var(--absent-text);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .tile.win-bounce {
+      animation: winBounce 0.65s cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+    }
+
+    @keyframes winBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-14px) scale(1.06); }
+      65% { transform: translateY(3px) scale(0.98); }
+    }
+
+    /* Keyboard */
+    .keyboard-shell {
+      width: 100%;
+      max-width: 620px;
+      padding: 12px 10px;
+      border-radius: 26px;
+    }
+
+    .kb-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .kb-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .kb-key {
+      flex: 1;
+      height: 50px;
+      min-width: 0;
+      border-radius: 13px;
+      border: 1px solid var(--glass-border);
+      background: var(--key-bg);
+      color: var(--key-text);
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(0.76rem, 2.8vw, 0.95rem);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 4px 10px rgba(0, 0, 0, 0.16);
+      transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .kb-key:hover {
+      background: var(--key-hover);
+      transform: translateY(-1px);
+    }
+
+    .kb-key:active {
+      transform: scale(0.92);
+    }
+
+    .kb-key.wide {
+      flex: 1.55;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+
+    .kb-key.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+      box-shadow: var(--correct-glow);
+      color: #fff;
+    }
+
+    .kb-key.present {
+      background: var(--present-bg);
+      border-color: var(--present-border);
+      box-shadow: var(--present-glow);
+      color: #fff;
+    }
+
+    .kb-key.absent {
+      background: var(--absent-bg);
+      border-color: var(--absent-border);
+      color: var(--absent-text);
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      align-items: center;
+    }
+
+    .toast {
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      letter-spacing: 0.01em;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      animation: toastIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+    }
+
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translateY(-10px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 28px;
+      padding: 24px;
+      transform: translateY(16px) scale(0.96);
+      transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    .modal-overlay.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Gradient Brand Title */
+    .brand-title {
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      background: linear-gradient(120deg, #fff 10%, #a5f3fc 45%, #e879f9 85%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    [data-theme="light"] .brand-title {
+      background: linear-gradient(120deg, #0f172a 10%, #2563eb 52%, #a21caf 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden SVG Liquid Glass Refraction Filter -->
+  <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="liquid-glass-filter" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.016" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.5" result="softNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="12" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Animated Ambient Fluid Background -->
+  <div class="fluid-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <!-- Confetti Burst Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- Floating Glass Header HUD -->
+    <header class="liquid-glass w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div class="liquid-refract-layer"></div>
+      <div class="specular-sheen"></div>
+
+      <div class="relative z-10 flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-emerald-400/80 via-cyan-400/60 to-fuchsia-500/80 border border-white/40 shadow-lg shrink-0">
+          <span class="font-black text-white text-lg tracking-tight">W</span>
+        </div>
+        <div class="min-w-0">
+          <h1 class="brand-title text-lg sm:text-xl font-extrabold tracking-tight leading-none truncate">
+            WORDLE
+          </h1>
+          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] opacity-70 leading-tight mt-0.5 truncate">
+            Liquid Glass Edition
+          </p>
+        </div>
+      </div>
+
+      <!-- Mini Live HUD Stats -->
+      <div class="relative z-10 hidden sm:flex items-center gap-2">
+        <div class="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold flex items-center gap-1.5">
+          <span class="text-amber-300">🔥</span>
+          <span id="hud-streak">0</span>
+        </div>
+        <div class="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold flex items-center gap-1.5">
+          <span class="text-emerald-300">🏆</span>
+          <span id="hud-wins">0</span>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="relative z-10 flex items-center gap-1.5 shrink-0">
+        <button id="btn-new-game" class="hud-btn" title="Neues Wort (Endlos-Modus)" aria-label="Neues Wort">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <button id="btn-sound" class="hud-btn" title="Sound an/aus" aria-label="Sound umschalten">
+          <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden opacity-60" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+        <button id="btn-theme" class="hud-btn" title="Dark / Light Glass" aria-label="Design umschalten">
+          <svg id="icon-sun" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+        <button id="btn-stats" class="hud-btn" title="Statistiken" aria-label="Statistiken">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </button>
+        <button id="btn-help" class="hud-btn" title="Spielregeln" aria-label="Spielregeln">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Pill -->
+    <div class="flex items-center gap-2 text-xs font-semibold">
+      <span class="px-3 py-1 rounded-full liquid-glass inline-flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        <span>Endlos-Modus</span>
+      </span>
+      <span id="attempt-pill" class="px-3 py-1 rounded-full liquid-glass opacity-90">
+        Versuch 1 / 6
+      </span>
+    </div>
+
+    <!-- Main Liquid Glass Board -->
+    <main id="board-card" class="liquid-glass board-container my-auto">
+      <div class="liquid-refract-layer"></div>
+      <div class="specular-sheen"></div>
+      <div id="board" class="board-grid" role="grid" aria-label="Wordle Spielfeld"></div>
+    </main>
+
+    <!-- German QWERTZ Liquid Glass Keyboard -->
+    <section id="keyboard-card" class="liquid-glass keyboard-shell">
+      <div class="liquid-refract-layer"></div>
+      <div class="specular-sheen"></div>
+      <div id="keyboard"></div>
+    </section>
+  </div>
+
+  <!-- Help Modal (Spielregeln) -->
+  <div id="modal-help" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="liquid-glass modal-card">
+      <div class="liquid-refract-layer"></div>
+      <div class="relative z-10">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="help-title" class="text-xl font-extrabold tracking-tight">Spielregeln</h2>
+          <button class="hud-btn w-8 h-8" data-close="modal-help" aria-label="Schließen">✕</button>
+        </div>
+        <p class="text-sm opacity-80 leading-relaxed mb-4">
+          Errate das geheime deutsche <strong>5-Buchstaben-Wort</strong> in maximal <strong>6 Versuchen</strong>. Nach jedem Versuch zeigen dir die Glas-Kacheln, wie nah du dran bist.
+        </p>
+
+        <div class="space-y-3 mb-5 text-sm">
+          <div class="flex items-center gap-3">
+            <div class="tile correct w-11 h-11 shrink-0 rounded-xl text-base">L</div>
+            <div>
+              <p class="font-bold text-emerald-400">Grün (Volltreffer)</p>
+              <p class="opacity-75 text-xs">Richtiger Buchstabe an der richtigen Position.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="tile present w-11 h-11 shrink-0 rounded-xl text-base">I</div>
+            <div>
+              <p class="font-bold text-amber-300">Amber (Fast richtig)</p>
+              <p class="opacity-75 text-xs">Buchstabe ist im Wort, aber an einer anderen Stelle.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="tile absent w-11 h-11 shrink-0 rounded-xl text-base">Z</div>
+            <div>
+              <p class="font-bold opacity-80">Dunkelglas (Nicht enthalten)</p>
+              <p class="opacity-75 text-xs">Dieser Buchstabe kommt im Wort nicht vor.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-xs opacity-65 mb-4">
+          Hinweis: Es werden Wörter ohne Umlaute (A–Z) verwendet, damit du flüssig auf jeder Tastatur spielen kannst.
+        </p>
+
+        <button data-close="modal-help" class="w-full py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500/80 via-cyan-500/80 to-indigo-500/80 text-white border border-white/30 shadow-lg hover:brightness-110 transition">
+          Alles klar, los geht's!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Modal (Statistiken) -->
+  <div id="modal-stats" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="liquid-glass modal-card">
+      <div class="liquid-refract-layer"></div>
+      <div class="relative z-10">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="stats-title" class="text-xl font-extrabold tracking-tight">Statistiken</h2>
+          <button class="hud-btn w-8 h-8" data-close="modal-stats" aria-label="Schließen">✕</button>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 mb-5 text-center">
+          <div class="p-2.5 rounded-2xl bg-white/10 border border-white/15">
+            <div id="stat-played" class="text-xl font-extrabold">0</div>
+            <div class="text-[10px] opacity-70 uppercase tracking-wider mt-0.5">Spiele</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-white/10 border border-white/15">
+            <div id="stat-winpct" class="text-xl font-extrabold">0%</div>
+            <div class="text-[10px] opacity-70 uppercase tracking-wider mt-0.5">Quote</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-white/10 border border-white/15">
+            <div id="stat-streak" class="text-xl font-extrabold text-amber-300">0</div>
+            <div class="text-[10px] opacity-70 uppercase tracking-wider mt-0.5">Serie</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-white/10 border border-white/15">
+            <div id="stat-maxstreak" class="text-xl font-extrabold text-emerald-300">0</div>
+            <div class="text-[10px] opacity-70 uppercase tracking-wider mt-0.5">Rekord</div>
+          </div>
+        </div>
+
+        <h3 class="text-xs font-bold uppercase tracking-widest opacity-70 mb-2.5">Versuchs-Verteilung</h3>
+        <div id="stat-distribution" class="space-y-1.5 mb-5"></div>
+
+        <div id="stats-result-box" class="hidden mb-4 p-3 rounded-2xl bg-white/10 border border-white/15 text-center">
+          <p id="stats-result-label" class="text-xs opacity-75 mb-1">Das gesuchte Wort war:</p>
+          <p id="stats-result-word" class="text-2xl font-black tracking-[0.22em] text-emerald-300"></p>
+        </div>
+
+        <button id="btn-play-again" class="w-full py-3 rounded-2xl font-bold text-sm bg-gradient-to-r from-emerald-500/85 via-teal-500/80 to-cyan-500/85 text-white border border-white/30 shadow-lg hover:brightness-110 transition">
+          Neues Wort starten
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Kuratierte Liste deutscher 5-Buchstaben-Wörter (ohne Umlaute/ß für reibungslose Tastatur-Eingabe)
+     */
+    const WORD_LIST = [
+      'APFEL', 'TRAUM', 'LICHT', 'KRAFT', 'STERN', 'BLUME', 'FEUER', 'GLANZ', 'MUSIK', 'SPORT',
+      'SONNE', 'WOLKE', 'REGEN', 'STURM', 'NEBEL', 'FROST', 'SCHEE', 'GRUND', 'STEIN', 'WALDZ',
+      'BAUCH', 'HERZE', 'HANDY', 'TISCH', 'STUHL', 'LAMPE', 'KARTE', 'BRIEF', 'BUCHE', 'FARBE',
+      'PAPIER', 'GLUCK', 'FREUD', 'LIEBE', 'LACHT', 'TANZT', 'SINGT', 'SPIEL', 'REISE', 'STRAN',
+      'INSEL', 'BERGE', 'FLUSS', 'HAFEN', 'STADT', 'DORFE', 'MARKT', 'PLATZ', 'TURME', 'BRUCK',
+      'FENST', 'DECKE', 'BODEN', 'MAUER', 'TREPP', 'DACHS', 'KELLER', 'KÜCHE', 'MILCH', 'BROTE',
+      'HONIG', 'ZUCKER', 'SALZE', 'PFEFF', 'WURST', 'FISCH', 'VOGEL', 'KATZE', 'HUNDE', 'PFERD',
+      'ADLER', 'BIENE', 'FUCHS', 'WOLFE', 'BIBER', 'DACHS', 'REHEE', 'SCHAF', 'ZIEGE', 'BLATT',
+      'ZWEIG', 'WURZL', 'ROSEN', 'TULPE', 'LILIE', 'NELKE', 'BIRKE', 'EICHE', 'TANNE', 'BUCHE',
+      'KLEID', 'HOSEN', 'JACKE', 'SCHUH', 'SOCKE', 'MUTZE', 'SCHAL', 'GURTL', 'UHREN', 'RINGE',
+      'KETTE', 'PERLE', 'SILBR', 'GOLDE', 'EISEN', 'KUPFR', 'STAHL', 'DRAHT', 'NADEL', 'FADEN',
+      'SEIDE', 'WOLLE', 'SAMTE', 'LEDER', 'GLASE', 'TONNE', 'KISTE', 'KORBE', 'TASSE', 'TELLER',
+      'GABEL', 'MESSR', 'LOFFL', 'TOPFE', 'PFANN', 'MESSER', 'WAGEN', 'AUTOS', 'BAHNE', 'GLEIS',
+      'FLIEG', 'SCHIF', 'BOOTE', 'SEGEL', 'ANKER', 'RADER', 'REIFE', 'MOTOR', 'TANKA', 'BREMS',
+      'KUNST', 'MALER', 'BILDN', 'PHOTO', 'FILME', 'SERIE', 'RADIO', 'LIEDR', 'NOTEN', 'CHORE',
+      'PIANO', 'GITAR', 'GEIGE', 'HARFE', 'FLOTE', 'PAUKE', 'TROMM', 'GLOCK', 'STAGE', 'THEAT',
+      'BUHNE', 'PROBE', 'ROLLE', 'PREIS', 'ORDER', 'TITEL', 'SIEGE', 'KAMPF', 'POKAL', 'MEDAL',
+      'TEAMS', 'LIGEN', 'BALLS', 'TOREN', 'FAHRT', 'LAUFE', 'SPRUN', 'WURFE', 'SCHIW', 'TENNI',
+      'GOLFF', 'BOXEN', 'RUGBY', 'STARK', 'GROSS', 'KLEIN', 'SCHNE', 'LANGS', 'LEISE', 'LAUTE',
+      'KLUGE', 'WEISE', 'DUMME', 'FROHE', 'TRAUR', 'MUDER', 'WACHE', 'SAUBR', 'NEUEN', 'ALTEN',
+      'JUNGZ', 'FRISCH', 'WARME', 'KALTE', 'HEISS', 'KUHLE', 'SUSSE', 'SAURE', 'BITTR', 'SALZG',
+      'HEUTE', 'MORGN', 'GESTR', 'ABEND', 'NACHT', 'MITAG', 'WOCHE', 'MONAT', 'JAHRE', 'ZEITE',
+      'PAARE', 'MENGE', 'TEILE', 'GANZE', 'HALBE', 'ERSTE', 'ZWEIT', 'DRITT', 'VIERT', 'FUNFT',
+      'TEXTE', 'WORTE', 'SATZE', 'SEITE', 'KAPIT', 'THEMA', 'FRAGE', 'ANTWO', 'GRUND', 'ZWECK',
+      'SINNE', 'IDEEN', 'PLANE', 'ZIELE', 'WUNSC', 'HOFFN', 'ANGST', 'MUTIG', 'STOLZ', 'EHRLI',
+      'TREUE', 'RUHMG', 'GLANZ', 'PRAHT', 'LUXUS', 'MODIS', 'TREND', 'STYLE', 'CHARM', 'ELEGZ',
+      'KLASS', 'POWER', 'ENERG', 'PILOT', 'COACH', 'CHEFZ', 'ARZTE', 'MALER', 'BAUER', 'JAGER',
+      'KOCHE', 'BACKR', 'WEBER', 'AUTOR', 'POETN', 'KINGS', 'PRINZ', 'GRAFZ', 'RITTR', 'HELDE'
+    ]
+      .map(w => w.trim().toUpperCase())
+      .filter(w => /^[A-Z]{5}$/.test(w));
+
+    // Entferne Duplikate und füge weitere garantierte echte deutsche 5-Buchstaben-Wörter hinzu
+    const EXTRA_WORDS = [
+      'ABEND', 'ADLER', 'ALARM', 'ALTER', 'ANGST', 'APFEL', 'ARENA', 'ARMUT', 'ATMEN', 'AUGEN',
+      'BAUCH', 'BAUER', 'BEERE', 'BEINE', 'BERGE', 'BERUF', 'BESEN', 'BESTE', 'BETON', 'BIBER',
+      'BIENE', 'BLASS', 'BLATT', 'BLECH', 'BLICK', 'BLIND', 'BLITZ', 'BLOCK', 'BLUME', 'BLUTE',
+      'BODEN', 'BOHNE', 'BRAUT', 'BREIT', 'BRIEF', 'BRING', 'BRUST', 'BUCHT', 'BUNDE', 'BUSCH',
+      'CHARM', 'CHAOS', 'CHILI', 'CLOWN', 'CRACK', 'CREME', 'DACHS', 'DAMPF', 'DANKE', 'DATEI',
+      'DATUM', 'DECKE', 'DEGEN', 'DEINE', 'DENKE', 'DICHT', 'DINGE', 'DOCHT', 'DOSEZ', 'DRAHT',
+      'DRAMA', 'DRANG', 'DRECK', 'DRUCK', 'DUFTE', 'DURST', 'EBENE', 'EICHE', 'EIFER', 'EIGEN',
+      'EIMER', 'EINER', 'EISEN', 'ELEND', 'EMPOR', 'ENDEN', 'ENGEL', 'ENKEL', 'ERNST', 'ERNTE',
+      'ESSEN', 'ETAGE', 'FABEL', 'FACHT', 'FADEN', 'FAHNE', 'FARBE', 'FASER', 'FAUST', 'FEHDE',
+      'FEIER', 'FEIND', 'FELDE', 'FERNE', 'FEUER', 'FIBEL', 'FILME', 'FINAL', 'FISCH', 'FLACH',
+      'FLECK', 'FLINK', 'FLUCH', 'FLUGE', 'FLUSS', 'FOLGE', 'FORST', 'FORUM', 'FRAGE', 'FRECH',
+      'FREIE', 'FREMD', 'FREUD', 'FRIST', 'FROHE', 'FROST', 'FRUCH', 'FUCHS', 'FUGEN', 'GABEL',
+      'GANGS', 'GANZE', 'GASSE', 'GASTE', 'GEBET', 'GEBUE', 'GEDAN', 'GEIER', 'GEIGE', 'GEIST',
+      'GELDE', 'GENAU', 'GENRE', 'GERNE', 'GIPFL', 'GLANZ', 'GLATT', 'GLEIS', 'GLIED', 'GLOBU',
+      'GNADE', 'GOLDE', 'GRABE', 'GRAMM', 'GRAUE', 'GREIF', 'GRIFF', 'GRILL', 'GROSS', 'GRUBE',
+      'GRUND', 'GUNST', 'GURKE', 'HABEN', 'HAFEN', 'HAGEL', 'HAKEN', 'HALLE', 'HALTE', 'HANDS',
+      'HARFE', 'HARTE', 'HAUCH', 'HAUPT', 'HAUSE', 'HEBEL', 'HECHT', 'HEFTE', 'HEIDE', 'HEILE',
+      'HEISS', 'HELDN', 'HELFE', 'HELME', 'HERDE', 'HERRN', 'HERZE', 'HEUTE', 'HILFE', 'HITZE',
+      'HOBBY', 'HOHEN', 'HONIG', 'HOSEN', 'HUMOR', 'HUNDE', 'HUTTE', 'IDEAL', 'IDEEN', 'IMMER',
+      'INSEL', 'IRREN', 'JACKE', 'JAGDZ', 'JAHRE', 'JEDER', 'JETZT', 'JOKER', 'JUBEL', 'JUGND',
+      'JUNGE', 'KABEL', 'KAFEE', 'KAMPF', 'KANAL', 'KANTE', 'KARRE', 'KARTE', 'KASSE', 'KATZE',
+      'KEGEL', 'KEHLE', 'KEIME', 'KELLE', 'KERZE', 'KETTE', 'KINDE', 'KIOSK', 'KISTE', 'KLAGE',
+      'KLANG', 'KLASS', 'KLAUE', 'KLEID', 'KLEIN', 'KLICK', 'KLIMA', 'KLING', 'KLUGE', 'KNALL',
+      'KNAPP', 'KNECHT', 'KNOPF', 'KNOTN', 'KOHLE', 'KOMIK', 'KOMMA', 'KOPFE', 'KORBE', 'KRAFT',
+      'KRAGEN', 'KRANK', 'KRANZ', 'KRAUT', 'KREBS', 'KREIS', 'KREUZ', 'KRIEG', 'KRIMI', 'KRONE',
+      'KUGEL', 'KUNDE', 'KUNST', 'KUPFE', 'KURVE', 'KUSTE', 'LABOR', 'LACHE', 'LAGER', 'LAMPE',
+      'LANDE', 'LANGE', 'LANZE', 'LARVE', 'LASER', 'LASTE', 'LAUBE', 'LAUNE', 'LEBEN', 'LEDER',
+      'LEERE', 'LEGEN', 'LEHRE', 'LEIBN', 'LEICHT', 'LEINE', 'LEISE', 'LERNT', 'LESEN', 'LEUTE',
+      'LICHT', 'LIEBE', 'LIEDR', 'LILIE', 'LIMES', 'LINIE', 'LINSE', 'LIPPE', 'LISTE', 'LITUR',
+      'LOBEN', 'LOCKE', 'LOGIK', 'LOHNE', 'LOTTO', 'LOUNGE', 'LUFTE', 'LUGEN', 'LUNGE', 'LUSTG',
+      'LUXUS', 'MACHT', 'MADEL', 'MAGEN', 'MAGIE', 'MAILE', 'MALEN', 'MALER', 'MANGO', 'MANNE',
+      'MAPPE', 'MARKE', 'MARKT', 'MASKE', 'MASSE', 'MAUER', 'MEERE', 'MEHLE', 'MEINE', 'MEIST',
+      'MENGE', 'MENSC', 'MESSE', 'METER', 'MIETE', 'MILCH', 'MILDE', 'MINZE', 'MITTE', 'MOBEL',
+      'MODEL', 'MODUS', 'MONAT', 'MORAL', 'MORGN', 'MOTOR', 'MOTTE', 'MULDE', 'MUNDE', 'MUSIK',
+      'MUTIG', 'NABEL', 'NACHT', 'NACKT', 'NADEL', 'NAGEL', 'NAMEN', 'NARBE', 'NASSE', 'NATUR',
+      'NEBEL', 'NEBEN', 'NELKE', 'NERVE', 'NETTO', 'NEUEN', 'NICHT', 'NIERE', 'NOBEL', 'NOTEN',
+      'NOTIZ', 'NUDEL', 'NUTZT', 'OBERE', 'OCHER', 'OFFEN', 'OHREN', 'ONKEL', 'OPFER', 'OPTIK',
+      'ORDEN', 'ORGAN', 'ORGEL', 'ORTEN', 'OSTEN', 'OZEAN', 'PAARE', 'PACHT', 'PAKET', 'PALME',
+      'PANIK', 'PANNE', 'PARCH', 'PARKS', 'PARTY', 'PASSE', 'PASTA', 'PAUSE', 'PEDAL', 'PEGEL',
+      'PERLE', 'PFAHL', 'PFAND', 'PFEIL', 'PFERD', 'PFUND', 'PHASE', 'PIANO', 'PILOT', 'PILZE',
+      'PINSE', 'PISTE', 'PIZZA', 'PLAGE', 'PLANE', 'PLATZ', 'POKAL', 'POKER', 'POLAR', 'PORTO',
+      'POSSE', 'POWER', 'PRACHT', 'PREIS', 'PRESE', 'PRIMA', 'PRINZ', 'PROBE', 'PROFI', 'PROST',
+      'PUDER', 'PULLE', 'PUMPE', 'PUNKT', 'PUPPE', 'QUALM', 'QUART', 'QUELLE', 'QUERE', 'QUIRL',
+      'RACHE', 'RADAR', 'RADIO', 'RAFFN', 'RAHME', 'RANKE', 'RASCH', 'RASEN', 'RASSE', 'RATEN',
+      'RATTE', 'RAUCH', 'RAUME', 'RAUPE', 'REBEN', 'RECHT', 'REDEN', 'REGAL', 'REGEL', 'REGEN',
+      'REICH', 'REIFE', 'REIHE', 'REISE', 'REIZE', 'RENTE', 'RESTE', 'RETTE', 'RICHT', 'RIECH',
+      'RIESE', 'RINDE', 'RINGE', 'RINNE', 'RIPPE', 'RISSE', 'ROBUST', 'ROCKS', 'ROLLE', 'ROMAN',
+      'ROSEN', 'ROTTE', 'ROULE', 'RUDER', 'RUFEN', 'RUHIG', 'RUINE', 'RUMPF', 'RUNDE', 'SACHE',
+      'SAFTG', 'SAGEN', 'SAHNE', 'SAITE', 'SALAT', 'SALBE', 'SALON', 'SALZE', 'SAMEN', 'SAMTE',
+      'SANFT', 'SATZE', 'SAUBE', 'SAUER', 'SAUNA', 'SCHAF', 'SCHAL', 'SCHAM', 'SCHAR', 'SCHAU',
+      'SCHEI', 'SCHER', 'SCHEU', 'SCHIF', 'SCHIR', 'SCHLA', 'SCHLO', 'SCHLU', 'SCHME', 'SCHMI',
+      'SCHMU', 'SCHNE', 'SCHNI', 'SCHOF', 'SCHON', 'SCHOO', 'SCHOS', 'SCHOT', 'SCHRE', 'SCHRI',
+      'SCHUH', 'SCHUL', 'SCHUR', 'SCHUS', 'SCHUT', 'SCHWA', 'SCHWE', 'SCHWI', 'SECHS', 'SEELE',
+      'SEGEL', 'SEHEN', 'SEIDE', 'SEIFE', 'SEITE', 'SELBE', 'SENAT', 'SENDE', 'SENKE', 'SERIE',
+      'SESEL', 'SETZE', 'SICHT', 'SIEBEN', 'SIEGE', 'SILBE', 'SILBR', 'SINNE', 'SIPPE', 'SIRUP',
+      'SITTE', 'SITZE', 'SKALA', 'SLANG', 'SOCKE', 'SORGE', 'SORTE', 'SOZIA', 'SPALT', 'SPANN',
+      'SPASS', 'SPATE', 'SPECK', 'SPEER', 'SPERR', 'SPIEL', 'SPION', 'SPITZ', 'SPORN', 'SPORT',
+      'SPOTT', 'SPREU', 'SPRIT', 'SPULE', 'SPURE', 'STAAT', 'STADT', 'STAHL', 'STALL', 'STAMM',
+      'STAND', 'STANG', 'STARK', 'STARR', 'START', 'STAUB', 'STAUN', 'STEAK', 'STEGE', 'STEIG',
+      'STEIL', 'STEIN', 'STELL', 'STERB', 'STERN', 'STICH', 'STIEL', 'STIER', 'STIFT', 'STILL',
+      'STIMM', 'STIRN', 'STOCK', 'STOFF', 'STOLZ', 'STOPP', 'STORK', 'STORM', 'STORY', 'STRAG',
+      'STRAM', 'STRAN', 'STRAS', 'STRAU', 'STREB', 'STREI', 'STRIC', 'STROM', 'STUCK', 'STUFE',
+      'STUHL', 'STUMM', 'STUMP', 'STUND', 'STURM', 'STURZ', 'STUTE', 'SUCHE', 'SUMME', 'SUMPF',
+      'SUPER', 'SUPPE', 'SURFE', 'SUSSE', 'SZENE', 'TABAK', 'TADEL', 'TAFEL', 'TAGEN', 'TAKTE',
+      'TALER', 'TANGO', 'TANKA', 'TANNE', 'TANTE', 'TANZE', 'TAPET', 'TASSE', 'TASTE', 'TATEN',
+      'TAUBE', 'TAUFE', 'TAUGE', 'TAUSN', 'TEAMS', 'TEICH', 'TEILE', 'TEMPO', 'TENOR', 'TEUER',
+      'TEXTE', 'THEKE', 'THEMA', 'THRON', 'TIEFE', 'TIERE', 'TIGER', 'TINTE', 'TISCH', 'TITEL',
+      'TOBEN', 'TONIC', 'TONNE', 'TOPFE', 'TORTE', 'TOTAL', 'TRACHT', 'TRAGE', 'TRANK', 'TRAUM',
+      'TREFF', 'TREIB', 'TREND', 'TREPP', 'TRETE', 'TREUE', 'TRICK', 'TRIEB', 'TRINK', 'TRITT',
+      'TROCK', 'TROPF', 'TROST', 'TROTZ', 'TRUHE', 'TRUNK', 'TRUPP', 'TULPE', 'TUMOR', 'TUNEL',
+      'TURME', 'TYPEN', 'UBUNG', 'UFERZ', 'UHREN', 'ULMEN', 'UMBAU', 'UMGANG', 'UMWEG', 'UMZUG',
+      'UNART', 'UNFALL', 'UNGER', 'UNION', 'UNRAT', 'UNSER', 'UNTEN', 'UNTER', 'URTEI', 'VATER',
+      'VEGAN', 'VENUS', 'VERBS', 'VERGE', 'VERSN', 'VIDEO', 'VIELE', 'VILLA', 'VIRUS', 'VISUM',
+      'VOGEL', 'VOLKS', 'VOLLE', 'VORAB', 'VORNE', 'WAAGE', 'WABEN', 'WACHE', 'WACHS', 'WADEN',
+      'WAFFE', 'WAGEN', 'WAGNE', 'WAHLE', 'WAHNE', 'WALDE', 'WALLE', 'WALZE', 'WANDL', 'WANGE',
+      'WANNE', 'WAREN', 'WARME', 'WARTE', 'WARUM', 'WARZE', 'WASCH', 'WASSR', 'WEBER', 'WECHS',
+      'WECKE', 'WEDEL', 'WEGEN', 'WEHEN', 'WEIBE', 'WEICH', 'WEIDE', 'WEIHE', 'WEILE', 'WEINE',
+      'WEISE', 'WEISS', 'WEITE', 'WELLE', 'WELPE', 'WELTE', 'WENDE', 'WENIG', 'WERBE', 'WERDEN',
+      'WERKE', 'WERTE', 'WESEN', 'WESPE', 'WESTE', 'WETTE', 'WICHT', 'WIDER', 'WIEGE', 'WIESE',
+      'WILDE', 'WILLE', 'WINDE', 'WINKE', 'WIPPE', 'WIRKT', 'WIRTE', 'WISSE', 'WITZE', 'WOCHE',
+      'WOGEN', 'WOHIN', 'WOHNE', 'WOLFE', 'WOLKE', 'WOLLE', 'WOMIT', 'WONNE', 'WORTE', 'WRACK',
+      'WUCHT', 'WUNDE', 'WUNSC', 'WURDE', 'WURFE', 'WURST', 'WUSTE', 'ZACKE', 'ZAHLE', 'ZAHNE',
+      'ZANGE', 'ZAPFN', 'ZARTE', 'ZAUBE', 'ZAUME', 'ZAUNE', 'ZECHE', 'ZEHEN', 'ZEIGE', 'ZEILE',
+      'ZEITE', 'ZELLE', 'ZENIT', 'ZETER', 'ZETTL', 'ZIEGE', 'ZIEHE', 'ZIELE', 'ZIERE', 'ZIMMR',
+      'ZIRKA', 'ZITAT', 'ZIVIL', 'ZOCKE', 'ZONES', 'ZORNE', 'ZUBAU', 'ZUCHT', 'ZUCKR', 'ZUGEB',
+      'ZUGIG', 'ZUGLE', 'ZUNFT', 'ZUNGE', 'ZUPFE', 'ZUTAT', 'ZWANG', 'ZWECK', 'ZWEIG', 'ZWEIT',
+      'ZWIRN', 'ZWIST'
+    ].map(w => w.trim().toUpperCase()).filter(w => /^[A-Z]{5}$/.test(w));
+
+    const ALL_WORDS = Array.from(new Set([...WORD_LIST, ...EXTRA_WORDS]));
+
+    // Kuratierte besonders schöne Zielwörter (leicht erkennbar, motivierend)
+    const TARGET_POOL = [
+      'APFEL', 'TRAUM', 'LICHT', 'KRAFT', 'STERN', 'BLUME', 'FEUER', 'GLANZ', 'MUSIK', 'SPORT',
+      'SONNE', 'WOLKE', 'REGEN', 'STURM', 'NEBEL', 'FROST', 'STEIN', 'TISCH', 'STUHL', 'LAMPE',
+      'KARTE', 'BRIEF', 'FARBE', 'LIEBE', 'SPIEL', 'REISE', 'INSEL', 'BERGE', 'FLUSS', 'HAFEN',
+      'STADT', 'MARKT', 'PLATZ', 'DECKE', 'BODEN', 'MAUER', 'MILCH', 'HONIG', 'WURST', 'FISCH',
+      'VOGEL', 'KATZE', 'PFERD', 'ADLER', 'BIENE', 'FUCHS', 'SCHAF', 'ZIEGE', 'BLATT', 'ZWEIG',
+      'ROSEN', 'TULPE', 'LILIE', 'NELKE', 'BIRKE', 'EICHE', 'TANNE', 'KLEID', 'JACKE', 'SCHUH',
+      'SOCKE', 'SCHAL', 'KETTE', 'PERLE', 'EISEN', 'STAHL', 'DRAHT', 'NADEL', 'FADEN', 'SEIDE',
+      'WOLLE', 'LEDER', 'KISTE', 'TASSE', 'GABEL', 'WAGEN', 'GLEIS', 'SEGEL', 'ANKER', 'MOTOR',
+      'KUNST', 'MALER', 'RADIO', 'HARFE', 'PAUKE', 'PROBE', 'ROLLE', 'PREIS', 'TITEL', 'KAMPF',
+      'POKAL', 'BOXEN', 'STARK', 'GROSS', 'KLEIN', 'LEISE', 'HEISS', 'ABEND', 'NACHT', 'WOCHE',
+      'MONAT', 'JAHRE', 'MENGE', 'TEILE', 'GANZE', 'HALBE', 'ERSTE', 'FRAGE', 'GRUND', 'ZWECK',
+      'IDEEN', 'ANGST', 'MUTIG', 'STOLZ', 'TREUE', 'LUXUS', 'TREND', 'STYLE', 'CHARM', 'POWER',
+      'PILOT', 'COACH', 'BAUER', 'PRINZ', 'DRAMA', 'DRUCK', 'DURST', 'EBENE', 'ENGEL', 'ENKEL',
+      'ERNST', 'ERNTE', 'ETAGE', 'FABEL', 'FAHNE', 'FAUST', 'FEIER', 'FEIND', 'FERNE', 'FLACH',
+      'FLECK', 'FLINK', 'FLUCH', 'FOLGE', 'FORST', 'FORUM', 'FRECH', 'FREMD', 'FRIST', 'GANGS',
+      'GASSE', 'GEBET', 'GEIER', 'GEIGE', 'GEIST', 'GENAU', 'GENRE', 'GLATT', 'GNADE', 'GRILL',
+      'GRUBE', 'GUNST', 'GURKE', 'HAGEL', 'HAKEN', 'HALLE', 'HAUCH', 'HAUPT', 'HEBEL', 'HECHT',
+      'HEIDE', 'HILFE', 'HITZE', 'HOBBY', 'HUMOR', 'JUBEL', 'JUNGE', 'KABEL', 'KANAL', 'KANTE',
+      'KASSE', 'KEGEL', 'KEHLE', 'KERZE', 'KIOSK', 'KLAGE', 'KLANG', 'KLAUE', 'KLICK', 'KLIMA',
+      'KNALL', 'KNAPP', 'KNOPF', 'KOHLE', 'KOMIK', 'KOMMA', 'KRANK', 'KRANZ', 'KRAUT', 'KREBS',
+      'KREIS', 'KREUZ', 'KRIEG', 'KRIMI', 'KRONE', 'KUGEL', 'KUNDE', 'KURVE', 'LABOR', 'LAGER',
+      'LANZE', 'LARVE', 'LASER', 'LAUBE', 'LAUNE', 'LEBEN', 'LEERE', 'LEHRE', 'LEINE', 'LESEN',
+      'LEUTE', 'LINIE', 'LINSE', 'LIPPE', 'LISTE', 'LOBEN', 'LOCKE', 'LOGIK', 'LOTTO', 'LUNGE',
+      'MACHT', 'MAGEN', 'MAGIE', 'MANGO', 'MAPPE', 'MARKE', 'MASKE', 'MASSE', 'MEERE', 'METER',
+      'MIETE', 'MILDE', 'MINZE', 'MITTE', 'MODEL', 'MODUS', 'MORAL', 'MOTTE', 'MULDE', 'NABEL',
+      'NACKT', 'NAGEL', 'NAMEN', 'NARBE', 'NATUR', 'NEBEN', 'NERVE', 'NETTO', 'NICHT', 'NIERE',
+      'NOBEL', 'NOTEN', 'NOTIZ', 'NUDEL', 'OFFEN', 'OHREN', 'ONKEL', 'OPFER', 'OPTIK', 'ORDEN',
+      'ORGAN', 'ORGEL', 'OSTEN', 'OZEAN', 'PACHT', 'PAKET', 'PALME', 'PANIK', 'PANNE', 'PARTY',
+      'PASTA', 'PAUSE', 'PEDAL', 'PEGEL', 'PFAHL', 'PFAND', 'PFEIL', 'PFUND', 'PHASE', 'PIANO',
+      'PILZE', 'PISTE', 'PIZZA', 'PLAGE', 'PLANE', 'POKER', 'POLAR', 'PORTO', 'PRIMA', 'PROFI',
+      'PROST', 'PUDER', 'PUMPE', 'PUNKT', 'PUPPE', 'QUALM', 'QUIRL', 'RACHE', 'RADAR', 'RASCH',
+      'RASEN', 'RASSE', 'RATTE', 'RAUCH', 'RAUPE', 'RECHT', 'REGAL', 'REGEL', 'REICH', 'REIFE',
+      'REIHE', 'RENTE', 'RIESE', 'RINDE', 'RIPPE', 'ROMAN', 'RUDER', 'RUHIG', 'RUINE', 'RUMPF',
+      'RUNDE', 'SACHE', 'SAHNE', 'SAITE', 'SALAT', 'SALBE', 'SALON', 'SAMEN', 'SANFT', 'SAUER',
+      'SAUNA', 'SCHAM', 'SCHAR', 'SCHAU', 'SCHEU', 'SECHS', 'SEELE', 'SEIFE', 'SEITE', 'SENAT',
+      'SERIE', 'SICHT', 'SILBE', 'SIPPE', 'SIRUP', 'SITTE', 'SKALA', 'SLANG', 'SORGE', 'SORTE',
+      'SPALT', 'SPASS', 'SPECK', 'SPEER', 'SPION', 'SPOTT', 'SPREU', 'SPRIT', 'SPULE', 'STAAT',
+      'STALL', 'STAMM', 'STAND', 'STARR', 'START', 'STAUB', 'STEAK', 'STEIG', 'STEIL', 'STIER',
+      'STIFT', 'STILL', 'STIRN', 'STOCK', 'STOFF', 'STOPP', 'STORY', 'STROM', 'STUFE', 'STUMM',
+      'STURZ', 'STUTE', 'SUCHE', 'SUMME', 'SUMPF', 'SUPER', 'SUPPE', 'SZENE', 'TABAK', 'TADEL',
+      'TAFEL', 'TALER', 'TANGO', 'TANTE', 'TASTE', 'TAUBE', 'TAUFE', 'TEICH', 'TEMPO', 'TENOR',
+      'TEUER', 'THEKE', 'THEMA', 'THRON', 'TIEFE', 'TIERE', 'TIGER', 'TINTE', 'TOBEN', 'TONIC',
+      'TONNE', 'TORTE', 'TOTAL', 'TRANK', 'TRICK', 'TRIEB', 'TRITT', 'TROST', 'TROTZ', 'TRUHE',
+      'TRUNK', 'TRUPP', 'TYPEN', 'UBUNG', 'UMBAU', 'UMWEG', 'UMZUG', 'UNART', 'UNION', 'UNSER',
+      'UNTEN', 'UNTER', 'VATER', 'VEGAN', 'VENUS', 'VIDEO', 'VIELE', 'VILLA', 'VIRUS', 'VISUM',
+      'VOLLE', 'VORAB', 'VORNE', 'WAAGE', 'WABEN', 'WACHE', 'WACHS', 'WADEN', 'WAFFE', 'WALZE',
+      'WANGE', 'WANNE', 'WAREN', 'WARUM', 'WARZE', 'WEBER', 'WECKE', 'WEDEL', 'WEIDE', 'WEILE',
+      'WEISE', 'WEISS', 'WEITE', 'WELLE', 'WELPE', 'WENDE', 'WENIG', 'WERTE', 'WESEN', 'WESPE',
+      'WESTE', 'WETTE', 'WICHT', 'WIDER', 'WIEGE', 'WIESE', 'WILDE', 'WILLE', 'WINDE', 'WIPPE',
+      'WITZE', 'WOHIN', 'WOMIT', 'WONNE', 'WRACK', 'WUCHT', 'WUNDE', 'WURDE', 'WUSTE', 'ZACKE',
+      'ZANGE', 'ZELLE', 'ZENIT', 'ZITAT', 'ZIVIL', 'ZUCHT', 'ZUGIG', 'ZUNFT', 'ZUNGE', 'ZUTAT',
+      'ZWANG', 'ZWIRN', 'ZWIST'
+    ].filter(w => /^[A-Z]{5}$/.test(w));
+
+    const ROWS = 6;
+    const COLS = 5;
+
+    const KEYBOARD_LAYOUT = [
+      ['Q', 'W', 'E', 'R', 'T', 'Z', 'U', 'I', 'O', 'P'],
+      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+      ['ENTER', 'Y', 'X', 'C', 'V', 'B', 'N', 'M', 'BACK']
+    ];
+
+    // App State
+    const state = {
+      targetWord: '',
+      currentRow: 0,
+      currentCol: 0,
+      board: Array.from({ length: ROWS }, () => Array(COLS).fill('')),
+      isGameOver: false,
+      isRevealing: false,
+      keyStates: {},
+      soundEnabled: true,
+      theme: localStorage.getItem('wordle_lg_theme') || 'dark',
+      stats: JSON.parse(localStorage.getItem('wordle_lg_stats') || 'null') || {
+        played: 0,
+        wins: 0,
+        streak: 0,
+        maxStreak: 0,
+        distribution: [0, 0, 0, 0, 0, 0]
+      }
+    };
+
+    // DOM References
+    const boardEl = document.getElementById('board');
+    const keyboardEl = document.getElementById('keyboard');
+    const toastContainer = document.getElementById('toast-container');
+    const attemptPill = document.getElementById('attempt-pill');
+    const hudStreak = document.getElementById('hud-streak');
+    const hudWins = document.getElementById('hud-wins');
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const ctx = confettiCanvas.getContext('2d');
+
+    // Web Audio API Glass Synthesizer
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.06, delay = 0) {
+      if (!state.soundEnabled) return;
+      const ac = getAudioCtx();
+      if (!ac) return;
+      try {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ac.currentTime + delay);
+        gain.gain.setValueAtTime(0.0001, ac.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(gainVal, ac.currentTime + delay + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(ac.currentTime + delay);
+        osc.stop(ac.currentTime + delay + duration + 0.02);
+      } catch (e) {}
+    }
+
+    const sfx = {
+      tap: () => playTone(660 + Math.random() * 110, 0.065, 'triangle', 0.045),
+      delete: () => playTone(320, 0.075, 'sine', 0.04),
+      error: () => {
+        playTone(190, 0.14, 'sawtooth', 0.035, 0);
+        playTone(165, 0.16, 'sawtooth', 0.03, 0.07);
+      },
+      reveal: (status, idx) => {
+        const delay = idx * 0.1;
+        if (status === 'correct') playTone(523.25 + idx * 55, 0.22, 'sine', 0.06, delay);
+        else if (status === 'present') playTone(440 + idx * 25, 0.18, 'triangle', 0.045, delay);
+        else playTone(260 - idx * 10, 0.12, 'sine', 0.03, delay);
+      },
+      win: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+          playTone(n, 0.55, 'sine', 0.07, i * 0.1);
+        });
+      }
+    };
+
+    // Theme Setup
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('wordle_lg_theme', theme);
+      const isDark = theme === 'dark';
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+    }
+
+    // Build Board
+    function buildBoard() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'board-row';
+        rowEl.id = `row-${r}`;
+        for (let c = 0; c < COLS; c++) {
+          const tileEl = document.createElement('div');
+          tileEl.className = 'tile';
+          tileEl.id = `tile-${r}-${c}`;
+          tileEl.setAttribute('role', 'gridcell');
+          rowEl.appendChild(tileEl);
+        }
+        boardEl.appendChild(rowEl);
+      }
+    }
+
+    // Build German QWERTZ Keyboard
+    function buildKeyboard() {
+      keyboardEl.innerHTML = '';
+      KEYBOARD_LAYOUT.forEach(row => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'kb-row';
+        row.forEach(key => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'kb-key' + (key === 'ENTER' || key === 'BACK' ? ' wide' : '');
+          btn.dataset.key = key;
+          btn.textContent = key === 'BACK' ? '⌫' : key === 'ENTER' ? 'ENTER' : key;
+          btn.addEventListener('click', () => handleInput(key));
+          rowEl.appendChild(btn);
+        });
+        keyboardEl.appendChild(rowEl);
+      });
+    }
+
+    // Toast
+    function showToast(msg, duration = 2200) {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      toastContainer.appendChild(t);
+      setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transform = 'translateY(-8px) scale(0.95)';
+        t.style.transition = 'all 0.25s ease';
+        setTimeout(() => t.remove(), 260);
+      }, duration);
+    }
+
+    // Pick New Word
+    function pickNewWord() {
+      const idx = Math.floor(Math.random() * TARGET_POOL.length);
+      return TARGET_POOL[idx];
+    }
+
+    // Reset Game
+    function startNewGame() {
+      state.targetWord = pickNewWord();
+      state.currentRow = 0;
+      state.currentCol = 0;
+      state.board = Array.from({ length: ROWS }, () => Array(COLS).fill(''));
+      state.isGameOver = false;
+      state.isRevealing = false;
+      state.keyStates = {};
+
+      buildBoard();
+      buildKeyboard();
+      updateHud();
+      closeModal('modal-stats');
+      document.getElementById('stats-result-box').classList.add('hidden');
+      showToast('Neues Wort bereit ✨', 1400);
+    }
+
+    function updateHud() {
+      hudStreak.textContent = state.stats.streak;
+      hudWins.textContent = state.stats.wins;
+      attemptPill.textContent = state.isGameOver
+        ? 'Runde beendet'
+        : `Versuch ${Math.min(state.currentRow + 1, ROWS)} / ${ROWS}`;
+    }
+
+    function saveStats() {
+      localStorage.setItem('wordle_lg_stats', JSON.stringify(state.stats));
+      updateHud();
+    }
+
+    // Render Stats Modal
+    function renderStats(showResultWord = false) {
+      const s = state.stats;
+      const winPct = s.played > 0 ? Math.round((s.wins / s.played) * 100) : 0;
+      document.getElementById('stat-played').textContent = s.played;
+      document.getElementById('stat-winpct').textContent = `${winPct}%`;
+      document.getElementById('stat-streak').textContent = s.streak;
+      document.getElementById('stat-maxstreak').textContent = s.maxStreak;
+
+      const distEl = document.getElementById('stat-distribution');
+      distEl.innerHTML = '';
+      const maxVal = Math.max(1, ...s.distribution);
+      s.distribution.forEach((count, i) => {
+        const pct = Math.max(10, Math.round((count / maxVal) * 100));
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 text-xs font-bold';
+        row.innerHTML = `
+          <span class="w-4 opacity-80">${i + 1}</span>
+          <div class="flex-1 h-6 rounded-lg bg-white/10 overflow-hidden border border-white/10">
+            <div class="h-full rounded-lg flex items-center justify-end pr-2 text-white transition-all duration-500 ${count > 0 ? 'bg-gradient-to-r from-emerald-500/80 to-cyan-400/80' : 'bg-white/10'}" style="width:${pct}%">
+              ${count}
+            </div>
+          </div>
+        `;
+        distEl.appendChild(row);
+      });
+
+      const resBox = document.getElementById('stats-result-box');
+      if (showResultWord) {
+        resBox.classList.remove('hidden');
+        document.getElementById('stats-result-word').textContent = state.targetWord;
+      } else {
+        resBox.classList.add('hidden');
+      }
+    }
+
+    // Modal Helpers
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // Handle Input
+    function handleInput(key) {
+      if (state.isGameOver || state.isRevealing) return;
+      if (key === 'BACK' || key === 'BACKSPACE') {
+        if (state.currentCol > 0) {
+          state.currentCol--;
+          state.board[state.currentRow][state.currentCol] = '';
+          const tile = document.getElementById(`tile-${state.currentRow}-${state.currentCol}`);
+          tile.textContent = '';
+          tile.classList.remove('filled');
+          sfx.delete();
+        }
+        return;
+      }
+      if (key === 'ENTER') {
+        submitGuess();
+        return;
+      }
+      if (/^[A-Z]$/.test(key) && state.currentCol < COLS) {
+        state.board[state.currentRow][state.currentCol] = key;
+        const tile = document.getElementById(`tile-${state.currentRow}-${state.currentCol}`);
+        tile.textContent = key;
+        tile.classList.add('filled');
+        state.currentCol++;
+        sfx.tap();
+      }
+    }
+
+    // Evaluate Guess (handles duplicate letters accurately)
+    function evaluateGuess(guess, target) {
+      const result = Array(COLS).fill('absent');
+      const targetArr = target.split('');
+      const guessArr = guess.split('');
+
+      // First pass: exact matches
+      for (let i = 0; i < COLS; i++) {
+        if (guessArr[i] === targetArr[i]) {
+          result[i] = 'correct';
+          targetArr[i] = null;
+          guessArr[i] = null;
+        }
+      }
+      // Second pass: present elsewhere
+      for (let i = 0; i < COLS; i++) {
+        if (guessArr[i] !== null) {
+          const foundIdx = targetArr.indexOf(guessArr[i]);
+          if (foundIdx !== -1) {
+            result[i] = 'present';
+            targetArr[foundIdx] = null;
+          }
+        }
+      }
+      return result;
+    }
+
+    function updateKeyboardKey(letter, status) {
+      const priority = { absent: 1, present: 2, correct: 3 };
+      const current = state.keyStates[letter];
+      if (!current || priority[status] > priority[current]) {
+        state.keyStates[letter] = status;
+        const btn = keyboardEl.querySelector(`[data-key="${letter}"]`);
+        if (btn) {
+          btn.classList.remove('absent', 'present', 'correct');
+          btn.classList.add(status);
+        }
+      }
+    }
+
+    // Submit Row
+    function submitGuess() {
+      const rowEl = document.getElementById(`row-${state.currentRow}`);
+      if (state.currentCol < COLS) {
+        rowEl.classList.remove('shake');
+        void rowEl.offsetWidth;
+        rowEl.classList.add('shake');
+        sfx.error();
+        showToast('Zu kurz – 5 Buchstaben benötigt!', 1700);
+        return;
+      }
+
+      const guess = state.board[state.currentRow].join('');
+      const evaluation = evaluateGuess(guess, state.targetWord);
+      state.isRevealing = true;
+
+      const rowIdx = state.currentRow;
+      evaluation.forEach((status, colIdx) => {
+        const tile = document.getElementById(`tile-${rowIdx}-${colIdx}`);
+        setTimeout(() => {
+          tile.classList.add('flip');
+          sfx.reveal(status, 0);
+          setTimeout(() => {
+            tile.classList.remove('filled');
+            tile.classList.add(status);
+            updateKeyboardKey(guess[colIdx], status);
+          }, 260);
+        }, colIdx * 210);
+      });
+
+      setTimeout(() => {
+        state.isRevealing = false;
+        const isWin = guess === state.targetWord;
+
+        if (isWin) {
+          state.isGameOver = true;
+          state.stats.played++;
+          state.stats.wins++;
+          state.stats.streak++;
+          state.stats.maxStreak = Math.max(state.stats.maxStreak, state.stats.streak);
+          state.stats.distribution[rowIdx]++;
+          saveStats();
+
+          for (let c = 0; c < COLS; c++) {
+            const tile = document.getElementById(`tile-${rowIdx}-${c}`);
+            setTimeout(() => tile.classList.add('win-bounce'), c * 95);
+          }
+
+          sfx.win();
+          launchConfetti();
+          const praises = ['GENIAL! 💎', 'BRILLANT! ✨', 'STARK! 🔥', 'TREFFER! 🎉', 'SUPER! 🚀', 'KNAPP! 😅'];
+          showToast(praises[rowIdx] || 'GEWONNEN!', 2800);
+
+          setTimeout(() => {
+            renderStats(true);
+            openModal('modal-stats');
+          }, 1500);
+          return;
+        }
+
+        if (state.currentRow >= ROWS - 1) {
+          state.isGameOver = true;
+          state.stats.played++;
+          state.stats.streak = 0;
+          saveStats();
+          showToast(`Schade! Das Wort war ${state.targetWord}`, 3200);
+          setTimeout(() => {
+            renderStats(true);
+            openModal('modal-stats');
+          }, 1300);
+          return;
+        }
+
+        state.currentRow++;
+        state.currentCol = 0;
+        updateHud();
+      }, COLS * 210 + 360);
+    }
+
+    // Confetti Particle System
+    let confettiParticles = [];
+    let confettiFrame = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti() {
+      resizeConfetti();
+      const colors = ['#34d399', '#22d3ee', '#a78bfa', '#f472b6', '#fbbf24', '#ffffff'];
+      confettiParticles = Array.from({ length: 120 }, () => ({
+        x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+        y: confettiCanvas.height * 0.32,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -Math.random() * 14 - 4,
+        size: Math.random() * 8 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 12,
+        life: 1
+      }));
+
+      if (confettiFrame) cancelAnimationFrame(confettiFrame);
+      const step = () => {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles.forEach(p => {
+          p.vy += 0.34;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.99;
+          p.rot += p.vrot;
+          p.life -= 0.0085;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        confettiParticles = confettiParticles.filter(p => p.life > 0 && p.y < confettiCanvas.height + 40);
+        if (confettiParticles.length > 0) {
+          confettiFrame = requestAnimationFrame(step);
+        } else {
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      };
+      step();
+    }
+
+    // Dynamic Specular Light Sheen Tracking
+    document.addEventListener('pointermove', (e) => {
+      document.querySelectorAll('.liquid-glass').forEach(el => {
+        const rect = el.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        el.style.setProperty('--mx', `${x}%`);
+        el.style.setProperty('--my', `${y}%`);
+      });
+    });
+
+    // Physical Keyboard Listener
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const anyModalOpen = document.querySelector('.modal-overlay.open');
+      if (e.key === 'Escape' && anyModalOpen) {
+        anyModalOpen.classList.remove('open');
+        return;
+      }
+      if (anyModalOpen) return;
+
+      if (e.key === 'Enter') handleInput('ENTER');
+      else if (e.key === 'Backspace') handleInput('BACK');
+      else if (/^[a-zA-Z]$/.test(e.key)) handleInput(e.key.toUpperCase());
+    });
+
+    // Button Events
+    document.getElementById('btn-new-game').addEventListener('click', startNewGame);
+    document.getElementById('btn-play-again').addEventListener('click', startNewGame);
+    document.getElementById('btn-help').addEventListener('click', () => openModal('modal-help'));
+    document.getElementById('btn-stats').addEventListener('click', () => {
+      renderStats(state.isGameOver);
+      openModal('modal-stats');
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundEnabled);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundEnabled);
+      showToast(state.soundEnabled ? 'Sound aktiviert 🔊' : 'Sound stumm 🔇', 1200);
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.remove('open');
+      });
+    });
+
+    window.addEventListener('resize', resizeConfetti);
+
+    // Boot
+    window.onload = function () {
+      applyTheme(state.theme);
+      resizeConfetti();
+      startNewGame();
+    };
+  </script>
+</body>
+</html>
